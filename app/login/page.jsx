@@ -26,7 +26,7 @@ function LoginForm() {
         setError(json.error || "Login failed.");
         return;
       }
-      router.push(searchParams.get("redirect") || "/dashboard");
+      router.push(json.user?.role === "Owner" ? "/clients" : (searchParams.get("redirect") || "/dashboard"));
       router.refresh();
     } catch {
       setError("Something went wrong. Please try again.");

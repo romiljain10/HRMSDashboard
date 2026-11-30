@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
-import { requireRole } from "@/lib/session";
+import { requireRole, withClient } from "@/lib/session";
 import { getReportSubscriptionsCollection } from "@/lib/db/collections";
 import { sendReportForSubscription } from "@/lib/reports/sendScheduledReport";
 
-export async function POST(request, { params }) {
+async function POST_impl(request, { params }) {
   const session = await requireRole(["Admin", "Payroll Manager"]);
   if (session instanceof NextResponse) return session;
 
@@ -29,3 +29,5 @@ export async function POST(request, { params }) {
     return NextResponse.json({ error: err.message }, { status: 500 });
   }
 }
+
+export const POST = withClient(POST_impl);

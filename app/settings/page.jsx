@@ -1,7 +1,7 @@
 "use client";
 import AppLayout from "@/components/AppLayout";
 import Header from "@/components/Header";
-import { Users, Shield, Building2, Bell, CheckCircle, DollarSign, Grid3X3, UserPlus, Trash2, Power } from "lucide-react";
+import { Users, Shield, Building2, Bell, CheckCircle, DollarSign, Grid3X3, UserPlus, Trash2, Power, KeyRound } from "lucide-react";
 import { useState, useEffect, useCallback } from "react";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import AddUserModal from "@/components/AddUserModal";
@@ -65,6 +65,10 @@ export default function SettingsPage() {
   const [usersLoading, setUsersLoading] = useState(true);
   const [addUserOpen, setAddUserOpen] = useState(false);
   const [actionError, setActionError] = useState("");
+  // Admin password reset: { user } while the dialog is open
+  const [resetTarget, setResetTarget] = useState(null);
+  const [resetPassword, setResetPassword] = useState("");
+  const [resetState, setResetState] = useState({ status: "idle" });
 
   const [profileName, setProfileName] = useState("");
   const [profileState, setProfileState] = useState({ status: "idle" });
@@ -149,6 +153,39 @@ export default function SettingsPage() {
     const json = await res.json();
     if (!res.ok) setActionError(json.error);
     loadUsers();
+  }
+
+  function generatePassword() {
+    // 14 characters from an unambiguous set (no 0/O, 1/l/I)
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%";
+    const bytes = new Uint32Array(14);
+    crypto.getRandomValues(bytes);
+    return Array.from(bytes, (b) => chars[b % chars.length]).join("");
+  }
+
+  function openReset(user) {
+    setResetTarget(user);
+    setResetPassword("");
+    setResetState({ status: "idle" });
+  }
+
+  async function handleResetSave() {
+    if (resetPassword.length < 8) {
+      setResetState({ status: "error", message: "Password must be at least 8 characters." });
+      return;
+    }
+    setResetState({ status: "saving" });
+    const res = await fetch(`/api/auth/users/${resetTarget.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password: resetPassword }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setResetState({ status: "error", message: json.error || "Couldn't reset the password." });
+      return;
+    }
+    setResetState({ status: "done" });
   }
 
   async function handleDelete(user) {
@@ -284,6 +321,9 @@ export default function SettingsPage() {
                         <span style={{ background: u.active ? "#dcfce7" : "#f1f5f9", color: u.active ? "#16a34a" : "#94a3b8", padding:"2px 7px", borderRadius:999, fontWeight:600 }}>{u.active ? "Active" : "Inactive"}</span>
                       </td>
                       <td style={{ padding:"8px 14px", whiteSpace:"nowrap" }}>
+                        <button onClick={() => openReset(u)} title="Reset password" style={{ background:"none", border:"none", cursor:"pointer", color:"#64748b", marginRight:8 }}>
+                          <KeyRound size={13} />
+                        </button>
                         <button onClick={() => handleToggleActive(u)} title={u.active ? "Deactivate" : "Activate"} style={{ background:"none", border:"none", cursor:"pointer", color:"#64748b", marginRight:8 }}>
                           <Power size={13} />
                         </button>
@@ -350,6 +390,42 @@ export default function SettingsPage() {
 
       {addUserOpen && (
         <AddUserModal onClose={() => setAddUserOpen(false)} onCreated={loadUsers} />
+      )}
+
+      {resetTarget && (
+        <div style={{ position:"fixed", inset:0, background:"rgba(15,23,42,0.45)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:60, padding:16 }}
+             onClick={() => resetState.status !== "saving" && setResetTarget(null)}>
+          <div onClick={(e) => e.stopPropagation()} style={{ background:"#fff", borderRadius:10, padding:20, width:"100%", maxWidth:400 }}>
+            <div style={{ fontWeight:700, fontSize:14, color:"#0f172a", marginBottom:2 }}>Reset password</div>
+            <div style={{ fontSize:12, color:"#64748b", marginBottom:12 }}>{resetTarget.name || resetTarget.username} ({resetTarget.username})</div>
+            {resetState.status === "done" ? (
+              <>
+                <div style={{ fontSize:12, color:"#166534", background:"#f0fdf4", border:"1px solid #bbf7d0", borderRadius:6, padding:"8px 10px", marginBottom:10 }}>
+                  Password updated. Share it with the user through a separate channel from their login link.
+                </div>
+                <div style={{ fontFamily:"monospace", fontSize:13, background:"#f1f5f9", borderRadius:6, padding:"8px 10px", marginBottom:12, wordBreak:"break-all" }}>{resetPassword}</div>
+                <button onClick={() => setResetTarget(null)} style={{ background:"#2563eb", color:"#fff", border:"none", borderRadius:6, padding:"7px 14px", fontWeight:600, fontSize:12, cursor:"pointer" }}>Done</button>
+              </>
+            ) : (
+              <>
+                <label style={{ display:"block", fontSize:10, fontWeight:700, color:"#64748b", textTransform:"uppercase", marginBottom:4 }}>New password (min 8 characters)</label>
+                <div style={{ display:"flex", gap:6, marginBottom:8 }}>
+                  <input type="text" value={resetPassword} onChange={(e) => setResetPassword(e.target.value)} autoComplete="off"
+                    style={{ flex:1, border:"1px solid #cbd5e1", borderRadius:6, padding:"7px 9px", fontSize:12, fontFamily:"monospace" }} />
+                  <button type="button" onClick={() => setResetPassword(generatePassword())}
+                    style={{ background:"#f1f5f9", border:"1px solid #cbd5e1", borderRadius:6, padding:"7px 10px", fontSize:12, fontWeight:600, cursor:"pointer", color:"#334155" }}>Generate</button>
+                </div>
+                {resetState.status === "error" && <div style={{ fontSize:11, color:"#b91c1c", marginBottom:8 }}>{resetState.message}</div>}
+                <div style={{ display:"flex", gap:8, justifyContent:"flex-end", marginTop:6 }}>
+                  <button onClick={() => setResetTarget(null)} disabled={resetState.status === "saving"} style={{ background:"#fff", border:"1px solid #cbd5e1", borderRadius:6, padding:"7px 14px", fontSize:12, fontWeight:600, cursor:"pointer" }}>Cancel</button>
+                  <button onClick={handleResetSave} disabled={resetState.status === "saving"} style={{ background:"#2563eb", color:"#fff", border:"none", borderRadius:6, padding:"7px 14px", fontWeight:600, fontSize:12, cursor:"pointer", opacity: resetState.status === "saving" ? 0.6 : 1 }}>
+                    {resetState.status === "saving" ? "Saving…" : "Set password"}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
       )}
     </AppLayout>
   );

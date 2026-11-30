@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { requireRole, resolveAllowedProperty } from "@/lib/session";
+import { requireRole, resolveAllowedProperty, withClient } from "@/lib/session";
 import { getRevenueSnapshotsCollection } from "@/lib/db/collections";
 
-export async function GET(request) {
+async function GET_impl(request) {
   const session = await requireRole(["Admin", "Payroll Manager", "Viewer"]);
   if (session instanceof NextResponse) return session;
 
@@ -34,3 +34,5 @@ export async function GET(request) {
     return NextResponse.json({ error: `Database error: ${err.message}` }, { status: 500 });
   }
 }
+
+export const GET = withClient(GET_impl);

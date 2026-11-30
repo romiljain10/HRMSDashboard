@@ -1,3 +1,4 @@
+import { withClient } from "@/lib/session";
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { SESSION_COOKIE_NAME, verifySession } from "@/lib/auth";
@@ -13,7 +14,7 @@ import { handleBambooError } from "@/lib/bamboohr/errors";
 //   ?type=reports&id=X         -> execute saved report X
 //   ?type=timesheets&start=&end=  -> list timesheets in a date range (new Timesheets API)
 //   ?type=timesheet&id=X       -> full detail for one timesheet (its real field names)
-export async function GET(request) {
+async function GET_impl(request) {
   const cookieStore = await cookies();
   const session = await verifySession(cookieStore.get(SESSION_COOKIE_NAME)?.value);
   if (!session || session.role !== "Admin") {
@@ -62,3 +63,5 @@ export async function GET(request) {
     return handleBambooError(err);
   }
 }
+
+export const GET = withClient(GET_impl);

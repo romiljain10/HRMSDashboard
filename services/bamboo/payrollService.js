@@ -394,12 +394,15 @@ export async function getPayrollTrend({ end: endISO, weeks = 6 } = {}) {
     weekRanges.map(({ weekStart, weekEnd }) =>
       cached(`trend-week:${weekStart.toISOString().slice(0, 10)}`, async () => {
         const { hoursByEmployee } = await fetchWeeklyHours(directory, weekStart, weekEnd);
+        // PTO taken that week (one company-wide request); null on failure -> 0
+        const ptoWeek = await fetchPtoUsedInPeriod(weekStart.toISOString().slice(0, 10), weekEnd.toISOString().slice(0, 10));
 
         const employeeCosts = directory.map((e) => {
           const hours = hoursByEmployee.get(String(e.id)) || { regularHours: 0, otHours: 0, holidayHours: 0, holidayCostWeight: 0 };
           const burden = resolveBurdenRate({ location: e.location, departmentGroup: e.departmentGroup, propertyStateMap, stateBurdenMap });
           const holidayCostOverride = round2((hours.holidayCostWeight || 0) * e.baseRate * (1 + burden));
-          const cost = computeLaborCost({ baseRate: e.baseRate, burden, ...hours, holidayCostOverride });
+          const ptoHours = ptoWeek ? round2(ptoWeek.get(String(e.id)) || 0) : 0;
+          const cost = computeLaborCost({ baseRate: e.baseRate, burden, ...hours, holidayCostOverride, ptoHours });
           return {
             employeeId: e.id,
             location: e.location,
@@ -408,6 +411,8 @@ export async function getPayrollTrend({ end: endISO, weeks = 6 } = {}) {
             otHours: hours.otHours,
             holidayHours: hours.holidayHours,
             totalCost: cost.totalCost,
+            ptoCost: cost.ptoCost,
+            payrollCost: cost.payrollCost,
           };
         });
 

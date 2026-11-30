@@ -1,6 +1,7 @@
+import { withClient } from "@/lib/session";
 import { bambooGetBinary } from "@/lib/bamboohr/client";
 
-export async function GET(request, { params }) {
+async function GET_impl(request, { params }) {
   const { id } = await params;
   const photo = await bambooGetBinary(`/employees/${id}/photo/small`);
 
@@ -15,3 +16,5 @@ export async function GET(request, { params }) {
     },
   });
 }
+
+export const GET = withClient(GET_impl);

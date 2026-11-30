@@ -62,6 +62,8 @@ export function useWeeklyTrend(weeks = 6) {
       otHours: sum("otHours"),
       holidayHours: sum("holidayHours"),
       totalCost: sum("totalCost"),
+      ptoCost: sum("ptoCost"),
+      payrollCost: sum("payrollCost"),
     };
   });
 

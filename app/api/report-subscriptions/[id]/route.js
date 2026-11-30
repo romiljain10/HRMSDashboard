@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
-import { requireRole } from "@/lib/session";
+import { requireRole, withClient } from "@/lib/session";
 import { getReportSubscriptionsCollection } from "@/lib/db/collections";
 
 function parseId(id) {
@@ -11,7 +11,7 @@ function parseId(id) {
   }
 }
 
-export async function PATCH(request, { params }) {
+async function PATCH_impl(request, { params }) {
   const session = await requireRole(["Admin", "Payroll Manager"]);
   if (session instanceof NextResponse) return session;
 
@@ -34,7 +34,7 @@ export async function PATCH(request, { params }) {
   }
 }
 
-export async function DELETE(request, { params }) {
+async function DELETE_impl(request, { params }) {
   const session = await requireRole(["Admin", "Payroll Manager"]);
   if (session instanceof NextResponse) return session;
 
@@ -51,3 +51,6 @@ export async function DELETE(request, { params }) {
     return NextResponse.json({ error: `Database error: ${err.message}` }, { status: 500 });
   }
 }
+
+export const PATCH = withClient(PATCH_impl);
+export const DELETE = withClient(DELETE_impl);

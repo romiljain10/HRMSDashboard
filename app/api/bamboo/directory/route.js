@@ -1,8 +1,9 @@
+import { withClient } from "@/lib/session";
 import { NextResponse } from "next/server";
 import { getEmployeeDirectory, getEmployeeKpis } from "@/services/bamboo/employeeService";
 import { handleBambooError } from "@/lib/bamboohr/errors";
 
-export async function GET(request) {
+async function GET_impl(request) {
   try {
     const { searchParams } = new URL(request.url);
     const withKpis = searchParams.get("kpis") === "true";
@@ -17,3 +18,5 @@ export async function GET(request) {
     return handleBambooError(err);
   }
 }
+
+export const GET = withClient(GET_impl);

@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { requireRole } from "@/lib/session";
+import { requireRole, withClient } from "@/lib/session";
 import { getStateBurdenRatesCollection } from "@/lib/db/collections";
 import { US_STATES } from "@/lib/payroll/usStates";
 
-export async function GET() {
+async function GET_impl() {
   const session = await requireRole(["Admin", "Payroll Manager", "Viewer"]);
   if (session instanceof NextResponse) return session;
 
@@ -16,7 +16,7 @@ export async function GET() {
   }
 }
 
-export async function POST(request) {
+async function POST_impl(request) {
   const session = await requireRole(["Admin"]);
   if (session instanceof NextResponse) return session;
 
@@ -44,7 +44,7 @@ export async function POST(request) {
   }
 }
 
-export async function DELETE(request) {
+async function DELETE_impl(request) {
   const session = await requireRole(["Admin"]);
   if (session instanceof NextResponse) return session;
 
@@ -60,3 +60,7 @@ export async function DELETE(request) {
     return NextResponse.json({ error: `Database error: ${err.message}` }, { status: 500 });
   }
 }
+
+export const GET = withClient(GET_impl);
+export const POST = withClient(POST_impl);
+export const DELETE = withClient(DELETE_impl);

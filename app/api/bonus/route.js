@@ -1,11 +1,7 @@
-import { makeTemplateHandler } from "@/lib/weeklyAmount/routeHandlers";
+import { withClient } from "@/lib/session";
+import { makeListCreateHandlers } from "@/lib/weeklyAmount/routeHandlers";
+import { getBonusesCollection } from "@/lib/db/collections";
 
-export const GET = makeTemplateHandler({
-  amountLabel: "Bonus Amount ($)",
-  sheetName: "Bonus Data",
-  exampleRows: [
-    { employeeName: "John Smith", amount: 200 },
-    { employeeName: "Sam", amount: 150 },
-  ],
-  fileLabel: "Bonus",
-});
+const handlers = makeListCreateHandlers({ getCollection: getBonusesCollection });
+export const GET = withClient(handlers.GET);
+export const POST = withClient(handlers.POST);

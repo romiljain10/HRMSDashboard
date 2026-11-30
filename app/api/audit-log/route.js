@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireRole } from "@/lib/session";
+import { requireRole, withClient } from "@/lib/session";
 import {
   getRevenueSnapshotsCollection,
   getTipsCollection,
@@ -7,7 +7,7 @@ import {
   getReportSubscriptionsCollection,
 } from "@/lib/db/collections";
 
-export async function GET(request) {
+async function GET_impl(request) {
   const session = await requireRole(["Admin"]);
   if (session instanceof NextResponse) return session;
 
@@ -25,7 +25,7 @@ export async function GET(request) {
     const [revenueUploads, tipsEntries, users, subscriptions] = await Promise.all([
       revenueCol.find({}).sort({ uploadedAt: -1 }).limit(limit).toArray(),
       tipsCol.find({}).sort({ enteredAt: -1 }).limit(limit).toArray(),
-      usersCol.find({}).sort({ createdAt: -1 }).limit(limit).toArray(),
+      usersCol.find({ clientId: session.clientId }).sort({ createdAt: -1 }).limit(limit).toArray(),
       subsCol.find({}).sort({ createdAt: -1 }).limit(limit).toArray(),
     ]);
 
@@ -65,3 +65,5 @@ export async function GET(request) {
     return NextResponse.json({ error: `Database error: ${err.message}` }, { status: 500 });
   }
 }
+
+export const GET = withClient(GET_impl);

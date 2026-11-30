@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
 import { getPayrollDataset } from "@/services/bamboo/payrollService";
 import { handleBambooError } from "@/lib/bamboohr/errors";
-import { getSession, resolveAllowedProperty } from "@/lib/session";
+import { getSession, resolveAllowedProperty, withClient } from "@/lib/session";
 import { buildDepartmentTotals, buildBurdenByDepartment, buildCurrentPeriodTotals } from "@/lib/payroll/aggregates";
 import { round2 } from "@/lib/payroll/config";
 
 export const maxDuration = 60; // BambooHR fan-out can exceed the default limit
 
-export async function GET(request) {
+async function GET_impl(request) {
   try {
     const { searchParams } = new URL(request.url);
     const start = searchParams.get("start");
@@ -39,3 +39,5 @@ export async function GET(request) {
     return handleBambooError(err);
   }
 }
+
+export const GET = withClient(GET_impl);

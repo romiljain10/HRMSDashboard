@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { getPayrollTrend } from "@/services/bamboo/payrollService";
 import { handleBambooError } from "@/lib/bamboohr/errors";
-import { getSession, resolveAllowedProperty } from "@/lib/session";
+import { getSession, resolveAllowedProperty, withClient } from "@/lib/session";
 
-export async function GET(request) {
+async function GET_impl(request) {
   try {
     const { searchParams } = new URL(request.url);
     const end = searchParams.get("end");
@@ -28,3 +28,5 @@ export async function GET(request) {
     return handleBambooError(err);
   }
 }
+
+export const GET = withClient(GET_impl);

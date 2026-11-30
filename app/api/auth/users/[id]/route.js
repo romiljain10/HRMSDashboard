@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
-import { requireRole } from "@/lib/session";
+import { requireRole, withClient } from "@/lib/session";
 import { getUsersCollection } from "@/lib/db/collections";
 import { countActiveAdmins } from "@/lib/db/users";
 import { hashPassword, ROLES } from "@/lib/auth";
@@ -13,7 +13,7 @@ function parseId(id) {
   }
 }
 
-export async function PATCH(request, { params }) {
+async function PATCH_impl(request, { params }) {
   const session = await requireRole(["Admin"]);
   if (session instanceof NextResponse) return session;
 
@@ -23,7 +23,7 @@ export async function PATCH(request, { params }) {
 
   const body = await request.json().catch(() => ({}));
   const collection = await getUsersCollection();
-  const target = await collection.findOne({ _id: objectId });
+  const target = await collection.findOne({ _id: objectId, clientId: session.clientId });
   if (!target) return NextResponse.json({ error: "User not found." }, { status: 404 });
 
   const update = {};
@@ -40,7 +40,7 @@ export async function PATCH(request, { params }) {
       return NextResponse.json({ error: `Invalid role. Must be one of: ${ROLES.join(", ")}` }, { status: 400 });
     }
     if (target.role === "Admin" && body.role !== "Admin") {
-      const remaining = await countActiveAdmins(objectId);
+      const remaining = await countActiveAdmins(session.clientId, objectId);
       if (remaining === 0) {
         return NextResponse.json({ error: "Can't demote the last remaining Admin — promote someone else first." }, { status: 400 });
       }
@@ -50,7 +50,7 @@ export async function PATCH(request, { params }) {
 
   if (body.active !== undefined) {
     if (target.role === "Admin" && body.active === false) {
-      const remaining = await countActiveAdmins(objectId);
+      const remaining = await countActiveAdmins(session.clientId, objectId);
       if (remaining === 0) {
         return NextResponse.json({ error: "Can't deactivate the last remaining Admin." }, { status: 400 });
       }
@@ -73,14 +73,14 @@ export async function PATCH(request, { params }) {
   }
 
   try {
-    await collection.updateOne({ _id: objectId }, { $set: update });
+    await collection.updateOne({ _id: objectId, clientId: session.clientId }, { $set: update });
     return NextResponse.json({ ok: true });
   } catch (err) {
     return NextResponse.json({ error: `Database error: ${err.message}` }, { status: 500 });
   }
 }
 
-export async function DELETE(request, { params }) {
+async function DELETE_impl(request, { params }) {
   const session = await requireRole(["Admin"]);
   if (session instanceof NextResponse) return session;
 
@@ -89,23 +89,26 @@ export async function DELETE(request, { params }) {
   if (!objectId) return NextResponse.json({ error: "Invalid user id." }, { status: 400 });
 
   const collection = await getUsersCollection();
-  const target = await collection.findOne({ _id: objectId });
+  const target = await collection.findOne({ _id: objectId, clientId: session.clientId });
   if (!target) return NextResponse.json({ error: "User not found." }, { status: 404 });
 
   if (target.username === session.username) {
     return NextResponse.json({ error: "You can't delete your own account." }, { status: 400 });
   }
   if (target.role === "Admin") {
-    const remaining = await countActiveAdmins(objectId);
+    const remaining = await countActiveAdmins(session.clientId, objectId);
     if (remaining === 0) {
       return NextResponse.json({ error: "Can't delete the last remaining Admin." }, { status: 400 });
     }
   }
 
   try {
-    await collection.deleteOne({ _id: objectId });
+    await collection.deleteOne({ _id: objectId, clientId: session.clientId });
     return NextResponse.json({ ok: true });
   } catch (err) {
     return NextResponse.json({ error: `Database error: ${err.message}` }, { status: 500 });
   }
 }
+
+export const PATCH = withClient(PATCH_impl);
+export const DELETE = withClient(DELETE_impl);

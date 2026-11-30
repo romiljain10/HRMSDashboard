@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { requireRole } from "@/lib/session";
+import { requireRole, withClient } from "@/lib/session";
 import { parseRevenueUpload } from "@/lib/revenue/parseUpload";
 import { getRevenueSnapshotsCollection } from "@/lib/db/collections";
 
-export async function POST(request) {
+async function POST_impl(request) {
   const session = await requireRole(["Admin", "Payroll Manager"]);
   if (session instanceof NextResponse) return session;
 
@@ -49,3 +49,5 @@ export async function POST(request) {
     return NextResponse.json({ error: `Database error: ${err.message}` }, { status: 500 });
   }
 }
+
+export const POST = withClient(POST_impl);

@@ -32,7 +32,9 @@ export default function Sidebar() {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const { user: currentUser } = useCurrentUser();
-  const visibleNavItems = navItems.filter((item) => !item.roles || item.roles.includes(currentUser?.role));
+  const visibleNavItems = currentUser?.role === "Owner"
+    ? [{ href: "/clients", label: "Clients", icon: Building2 }]
+    : navItems.filter((item) => !item.roles || item.roles.includes(currentUser?.role));
 
   return (
     <>

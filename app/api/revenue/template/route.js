@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import * as XLSX from "xlsx";
-import { requireRole } from "@/lib/session";
+import { requireRole, withClient } from "@/lib/session";
 import { REVENUE_COLUMNS, EXAMPLE_ROW } from "@/lib/revenue/columns";
 
-export async function GET() {
+async function GET_impl() {
   const session = await requireRole(["Admin", "Payroll Manager"]);
   if (session instanceof NextResponse) return session;
 
@@ -42,3 +42,5 @@ export async function GET() {
     },
   });
 }
+
+export const GET = withClient(GET_impl);
