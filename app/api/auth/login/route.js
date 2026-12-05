@@ -43,6 +43,7 @@ export async function POST(request) {
           name: dbUser.name,
           role: dbUser.role,
           property: dbUser.property || null,
+          properties: Array.isArray(dbUser.properties) && dbUser.properties.length ? dbUser.properties : (dbUser.property ? [dbUser.property] : null),
           clientId: String(dbUser.clientId),
           clientName: dbUser.clientName,
         };

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireRole, resolveAllowedProperty, withClient } from "@/lib/session";
+import { requireRole, resolveAllowedProperties, canAccessProperty, withClient } from "@/lib/session";
 import { getTipsCollection } from "@/lib/db/collections";
 
 async function GET_impl(request) {
@@ -7,13 +7,13 @@ async function GET_impl(request) {
   if (session instanceof NextResponse) return session;
 
   const { searchParams } = new URL(request.url);
-  const property = resolveAllowedProperty(session, searchParams.get("property"));
+  const props = resolveAllowedProperties(session, searchParams.get("property"));
   const weekStart = searchParams.get("weekStart");
 
   try {
     const collection = await getTipsCollection();
     const query = {};
-    if (property && property !== "All Locations") query.property = property;
+    if (props) query.property = { $in: props };
     if (weekStart) query.weekStart = weekStart;
 
     const tips = await collection.find(query).sort({ weekStart: -1 }).limit(50).toArray();
@@ -32,6 +32,9 @@ async function POST_impl(request) {
 
   if (!property || !weekStart || !weekEnd) {
     return NextResponse.json({ error: "Property, weekStart, and weekEnd are required." }, { status: 400 });
+  }
+  if (!canAccessProperty(session, property)) {
+    return NextResponse.json({ error: `Your account can't enter data for ${property}.` }, { status: 403 });
   }
   const parsedAmount = Number(amount);
   if (Number.isNaN(parsedAmount) || parsedAmount < 0) {

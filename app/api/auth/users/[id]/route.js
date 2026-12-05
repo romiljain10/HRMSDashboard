@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
 import { requireRole, withClient } from "@/lib/session";
 import { getUsersCollection } from "@/lib/db/collections";
-import { countActiveAdmins } from "@/lib/db/users";
+import { countActiveAdmins, propertyFields } from "@/lib/db/users";
 import { hashPassword, ROLES } from "@/lib/auth";
 
 function parseId(id) {
@@ -30,9 +30,9 @@ async function PATCH_impl(request, { params }) {
 
   if (body.name !== undefined) update.name = body.name;
 
-  if (body.property !== undefined) {
-    // Empty string / null both mean "no restriction" — full access.
-    update.property = body.property || null;
+  if (body.properties !== undefined || body.property !== undefined) {
+    // Empty list / empty string / null all mean "no restriction" — full access.
+    Object.assign(update, propertyFields(body.properties ?? body.property));
   }
 
   if (body.role !== undefined) {

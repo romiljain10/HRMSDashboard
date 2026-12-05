@@ -88,8 +88,8 @@ export async function getEmployeeById(id) {
  * (BambooHR has no single "KPI" endpoint — these are derived client-side
  * of the API, i.e. computed here on the server from directory data.)
  */
-export async function getEmployeeKpis() {
-  const employees = await getEmployeeDirectory();
+export async function getEmployeeKpis(employeesOverride) {
+  const employees = employeesOverride ?? (await getEmployeeDirectory());
   const active = employees.filter((e) => e.status === "Active");
 
   const now = new Date();

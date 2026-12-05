@@ -5,6 +5,7 @@ import { Users, Shield, Building2, Bell, CheckCircle, DollarSign, Grid3X3, UserP
 import { useState, useEffect, useCallback } from "react";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import AddUserModal from "@/components/AddUserModal";
+import EditPropertiesModal from "@/components/EditPropertiesModal";
 import PayrollSettingsSection from "@/components/PayrollSettingsSection";
 import { useFilteredPayrollDataset } from "@/hooks/useFilteredPayrollDataset";
 
@@ -58,6 +59,7 @@ const payrollSettings = [
 
 export default function SettingsPage() {
   const { user: currentUser, loading: userLoading } = useCurrentUser();
+  const [editPropsUser, setEditPropsUser] = useState(null);
   const { locations } = useFilteredPayrollDataset();
   const realLocations = locations.filter((l) => l !== "All Locations");
   const [teamUsers, setTeamUsers] = useState([]);
@@ -125,18 +127,6 @@ export default function SettingsPage() {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ role: newRole }),
-    });
-    const json = await res.json();
-    if (!res.ok) setActionError(json.error);
-    loadUsers();
-  }
-
-  async function handlePropertyChange(user, newProperty) {
-    setActionError("");
-    const res = await fetch(`/api/auth/users/${user.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ property: newProperty || null }),
     });
     const json = await res.json();
     if (!res.ok) setActionError(json.error);
@@ -311,11 +301,10 @@ export default function SettingsPage() {
                         </select>
                       </td>
                       <td style={{ padding:"8px 14px",fontSize:11 }}>
-                        <select value={u.property || ""} onChange={(e) => handlePropertyChange(u, e.target.value)}
-                          style={{ background: u.property ? "#fef2f2" : "#f1f5f9", color: u.property ? "#b91c1c" : "#64748b", padding:"2px 6px", borderRadius:4, fontWeight:600, border:"none", fontSize:11 }}>
-                          <option value="">All Properties</option>
-                          {realLocations.map((loc) => <option key={loc} value={loc}>{loc}</option>)}
-                        </select>
+                        <button onClick={() => setEditPropsUser(u)} title="Edit property access"
+                          style={{ background: (u.properties || []).length ? "#fef2f2" : "#f1f5f9", color: (u.properties || []).length ? "#b91c1c" : "#64748b", padding:"2px 8px", borderRadius:4, fontWeight:600, border:"none", fontSize:11, cursor:"pointer", maxWidth:200, textAlign:"left" }}>
+                          {(u.properties || []).length === 0 ? "All Properties" : (u.properties.length === 1 ? u.properties[0] : `${u.properties.length} properties`)}
+                        </button>
                       </td>
                       <td style={{ padding:"8px 14px",fontSize:11 }}>
                         <span style={{ background: u.active ? "#dcfce7" : "#f1f5f9", color: u.active ? "#16a34a" : "#94a3b8", padding:"2px 7px", borderRadius:999, fontWeight:600 }}>{u.active ? "Active" : "Inactive"}</span>
@@ -387,6 +376,8 @@ export default function SettingsPage() {
           </div>
         </div>
       </main>
+
+      {editPropsUser && <EditPropertiesModal user={editPropsUser} locations={realLocations} onClose={() => setEditPropsUser(null)} onSaved={loadUsers} />}
 
       {addUserOpen && (
         <AddUserModal onClose={() => setAddUserOpen(false)} onCreated={loadUsers} />

@@ -4,28 +4,37 @@ import { useCurrentUser } from "@/hooks/useCurrentUser";
 
 const LocationContext = createContext(null);
 
+/** Locations the signed-in user is limited to, or null when unrestricted. */
+function userAllowed(user) {
+  if (Array.isArray(user?.properties) && user.properties.length) return user.properties;
+  if (user?.property) return [user.property];
+  return null;
+}
+
 export function LocationProvider({ children }) {
   const [location, setLocationState] = useState("All Locations");
   const { user } = useCurrentUser();
-  const restrictedProperty = user?.property || null;
+  const allowed = userAllowed(user);
+  const allowedKey = allowed ? allowed.join("|") : "";
 
-  // A property-restricted account's location is locked to that one
-  // property — this is a UX convenience (so the dropdown shows the right
-  // thing and nobody wonders why other properties are invisible); the
-  // actual enforcement happens server-side (see lib/session.js
-  // resolveAllowedProperty), so this lock being bypassed somehow
-  // wouldn't expose other properties' data regardless.
+  // One allowed location locks the dropdown to it. Several allowed
+  // locations leave the dropdown open, but only over those locations
+  // ("All Locations" then means "all of mine"). This is a convenience:
+  // the real enforcement is server-side (lib/session.js
+  // resolveAllowedProperties), so bypassing it exposes nothing.
   useEffect(() => {
-    if (restrictedProperty) setLocationState(restrictedProperty);
-  }, [restrictedProperty]);
+    if (allowed && allowed.length === 1) setLocationState(allowed[0]); // eslint-disable-line react-hooks/set-state-in-effect
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [allowedKey]);
 
   function setLocation(value) {
-    if (restrictedProperty) return; // ignore attempts to change it
+    if (allowed && allowed.length === 1) return; // locked
+    if (allowed && value !== "All Locations" && !allowed.includes(value)) return;
     setLocationState(value);
   }
 
   return (
-    <LocationContext.Provider value={{ location, setLocation, isLocationLocked: Boolean(restrictedProperty) }}>
+    <LocationContext.Provider value={{ location, setLocation, isLocationLocked: Boolean(allowed && allowed.length === 1), allowedLocations: allowed }}>
       {children}
     </LocationContext.Provider>
   );

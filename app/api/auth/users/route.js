@@ -16,6 +16,7 @@ async function GET_impl() {
         name: u.name,
         role: u.role,
         property: u.property || null,
+        properties: Array.isArray(u.properties) && u.properties.length ? u.properties : (u.property ? [u.property] : []),
         active: u.active,
         createdAt: u.createdAt,
         createdBy: u.createdBy,

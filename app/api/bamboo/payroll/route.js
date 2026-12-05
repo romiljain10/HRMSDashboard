@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getPayrollDataset } from "@/services/bamboo/payrollService";
 import { handleBambooError } from "@/lib/bamboohr/errors";
-import { getSession, resolveAllowedProperty, withClient } from "@/lib/session";
+import { getSession, resolveAllowedProperties, withClient } from "@/lib/session";
 import { buildDepartmentTotals, buildBurdenByDepartment, buildCurrentPeriodTotals } from "@/lib/payroll/aggregates";
 import { round2 } from "@/lib/payroll/config";
 
@@ -15,15 +15,15 @@ async function GET_impl(request) {
     const requestedProperty = searchParams.get("property");
 
     const session = await getSession();
-    const allowedProperty = resolveAllowedProperty(session, requestedProperty);
+    const props = resolveAllowedProperties(session, requestedProperty);
 
     const dataset = await getPayrollDataset({ start, end });
 
-    // A property-restricted user only ever gets that one property's data
+    // A location-restricted user only ever gets their own locations' data
     // back — enforced here, not just filtered client-side, so calling
     // this endpoint directly can't be used to see other properties.
-    if (allowedProperty && allowedProperty !== "All Locations") {
-      const employees = dataset.employees.filter((e) => e.location === allowedProperty);
+    if (props) {
+      const employees = dataset.employees.filter((e) => props.includes(e.location));
       return NextResponse.json({
         ...dataset,
         employees,

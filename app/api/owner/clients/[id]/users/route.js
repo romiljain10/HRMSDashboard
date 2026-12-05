@@ -21,7 +21,7 @@ export async function GET(request, { params }) {
   if (!(await loadClient(id))) return NextResponse.json({ error: "Client not found." }, { status: 404 });
   const users = await listUsers(id);
   return NextResponse.json({
-    users: users.map((u) => ({ id: String(u._id), username: u.username, name: u.name, role: u.role, property: u.property || null, active: u.active })),
+    users: users.map((u) => ({ id: String(u._id), username: u.username, name: u.name, role: u.role, property: u.property || null, properties: Array.isArray(u.properties) && u.properties.length ? u.properties : (u.property ? [u.property] : []), active: u.active })),
   });
 }
 

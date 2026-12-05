@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireRole, resolveAllowedProperty, withClient } from "@/lib/session";
+import { requireRole, resolveAllowedProperties, withClient } from "@/lib/session";
 import { getRevenueSnapshotsCollection } from "@/lib/db/collections";
 
 async function GET_impl(request) {
@@ -7,7 +7,7 @@ async function GET_impl(request) {
   if (session instanceof NextResponse) return session;
 
   const { searchParams } = new URL(request.url);
-  const property = resolveAllowedProperty(session, searchParams.get("property"));
+  const props = resolveAllowedProperties(session, searchParams.get("property"));
   const limit = Math.min(Number(searchParams.get("limit")) || 26, 100);
 
   try {
@@ -19,7 +19,7 @@ async function GET_impl(request) {
     // version of each, so a correction doesn't create a duplicate point
     // on the trend line.
     const pipeline = [
-      ...(property && property !== "All Locations" ? [{ $match: { property } }] : []),
+      ...(props ? [{ $match: { property: { $in: props } } }] : []),
       { $sort: { uploadedAt: -1 } },
       { $group: { _id: { property: "$property", periodStart: "$periodStart" }, doc: { $first: "$$ROOT" } } },
       { $replaceRoot: { newRoot: "$doc" } },

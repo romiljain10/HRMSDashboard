@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getPayrollTrend } from "@/services/bamboo/payrollService";
 import { handleBambooError } from "@/lib/bamboohr/errors";
-import { getSession, resolveAllowedProperty, withClient } from "@/lib/session";
+import { getSession, resolveAllowedProperties, withClient } from "@/lib/session";
 
 async function GET_impl(request) {
   try {
@@ -11,14 +11,14 @@ async function GET_impl(request) {
     const requestedProperty = searchParams.get("property");
 
     const session = await getSession();
-    const allowedProperty = resolveAllowedProperty(session, requestedProperty);
+    const props = resolveAllowedProperties(session, requestedProperty);
 
     const trend = await getPayrollTrend({ end, weeks });
 
-    if (allowedProperty && allowedProperty !== "All Locations") {
+    if (props) {
       const weeksFiltered = trend.weeks.map((w) => ({
         ...w,
-        employeeCosts: w.employeeCosts.filter((e) => e.location === allowedProperty),
+        employeeCosts: w.employeeCosts.filter((e) => props.includes(e.location)),
       }));
       return NextResponse.json({ ...trend, weeks: weeksFiltered });
     }
